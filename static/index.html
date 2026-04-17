@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Motor Condition Monitoring</title>
+  <meta name="description" content="Multi-motor real-time condition monitoring — Energy, Tachometer, Vibration" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --grad: linear-gradient(90deg, #06091e 0%, #0c1e5c 38%, #c43a0c 76%, #e06010 100%);
+      --bg: #f0f2f5;
+      --surface: #ffffff;
+      --border: #e2e5ea;
+      --border2: #cdd1d8;
+      --text: #111827;
+      --muted: #6b7280;
+      --dim: #9ca3af;
+      --green: #22c55e;
+      --green2: #16a34a;
+      --orange: #f97316;
+      --orange2: #ea580c;
+      --red: #ef4444;
+      --red2: #dc2626;
+      --blue: #2563eb;
+      --sans: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --r: 10px;
+      --r-sm: 7px;
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 4px
+    }
+
+    *:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--grad);
+      padding: 0 24px;
+      height: 68px;
+      /* FIX 1: increased from 52px */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, .35);
+    }
+
+    .hd-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0
+    }
+
+    .hd-brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, .14);
+      border: 1px solid rgba(255, 255, 255, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0
+    }
+
+    .hd-brand-icon svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .hd-brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -.1px;
+      white-space: nowrap
+    }
+
+    .hd-motor-wrap {
+      position: relative;
+      flex-shrink: 0
+    }
+
+    .motor-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, .10);
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 8px;
+      padding: 6px 12px 6px 14px;
+      cursor: pointer;
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 230px;
+      user-select: none;
+      transition: background .18s, border-color .18s
+    }
+
+    .motor-btn:hover {
+      background: rgba(255, 255, 255, .17);
+      border-color: rgba(255, 255, 255, .38)
+    }
+
+    .motor-btn-label {
+      font-size: 9px;
+      color: rgba(255, 255, 255, .5);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      font-weight: 600;
+      display: block;
+      margin-bottom: 1px;
+      line-height: 1
+    }
+
+    .motor-btn-name {
+      display: block;
+      line-height: 1.2
+    }
+
+    .motor-btn-chevron {
+      margin-left: auto;
+      flex-shrink: 0;
+      transition: transform .22s
+    }
+
+    .motor-btn-chevron svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: rgba(255, 255, 255, .7);
+      stroke-width: 2;
+      stroke-linecap: round
+    }
+
+    .motor-btn.open .motor-btn-chevron {
+      transform: rotate(180deg)
+    }
+
+    .motor-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 100%;
+      background: #0e1f60;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+      display: none;
+      z-index: 300;
+      animation: dropIn .18s ease-out
+    }
+
+    .motor-dropdown.open {
+      display: block
+    }
+
+    @keyframes dropIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .motor-opt {
+      padding: 10px 16px 9px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, .07);
+      transition: background .14s
+    }
+
+    .motor-opt:last-child {
+      border-bottom: none
+    }
+
+    .motor-opt:hover,
+    .motor-opt.active {
+      background: rgba(255, 255, 255, .10)
+    }
+
+    .motor-opt-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff
+    }
+
+    .motor-opt-sub {
+      font-size: 10px;
+      color: rgba(255, 255, 255, .45);
+      margin-top: 1px
+    }
+
+    .hd-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0
+    }
+
+    .sensor-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center
+    }
+
+    .sdot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .25);
+      transition: background .4s, box-shadow .4s;
+      flex-shrink: 0
+    }
+
+    .sdot.ok {
+      background: var(--green);
+      box-shadow: 0 0 7px rgba(34, 197, 94, .8)
+    }
+
+    .sdot.stale {
+      background: #fbbf24;
+      box-shadow: 0 0 7px rgba(251, 191, 36, .7)
+    }
+
+    .sdot.error {
+      background: var(--red);
+      box-shadow: 0 0 7px rgba(239, 68, 68, .8)
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, .35);
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: .3px;
+      background: rgba(255, 255, 255, .08)
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: live-pulse 1.4s infinite
+    }
+
+    .live-badge.lost {
+      border-color: rgba(251, 191, 36, .6);
+      color: #fbbf24
+    }
+
+    .live-badge.lost .live-dot {
+      background: #fbbf24
+    }
+
+    @keyframes live-pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .35
+      }
+    }
+
+    .hd-clock {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255, 255, 255, .75);
+      letter-spacing: .5px
+    }
+
+    /* ── MOTOR BAR ── */
+    .motor-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 7px 24px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap
+    }
+
+    .mbar-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text)
+    }
+
+    .mbar-sep {
+      color: var(--dim)
+    }
+
+    .mbar-loc {
+      color: var(--muted)
+    }
+
+    .mbar-desc {
+      color: var(--dim)
+    }
+
+    /* ── ALERT BAR ── */
+    .alert-bar {
+      display: none;
+      padding: 7px 24px;
+      font-size: 12px;
+      font-weight: 600;
+      border-bottom: 1px solid transparent;
+      align-items: center;
+      gap: 8px
+    }
+
+    .alert-bar.warn {
+      display: flex;
+      background: #fff7ed;
+      border-color: var(--orange);
+      color: var(--orange2)
+    }
+
+    .alert-bar.crit {
+      display: flex;
+      background: #fef2f2;
+      border-color: var(--red);
+      color: var(--red2);
+      animation: crit .8s infinite alternate
+    }
+
+    @keyframes crit {
+      from {
+        opacity: 1
+      }
+
+      to {
+        opacity: .7
+      }
+    }
+
+    /* ── MAIN GRID ── */
+    main {
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px
+    }
+
+    @media(max-width:1100px) {
+      main {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    @media(max-width:680px) {
+      main {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .full-width {
+      grid-column: 1/-1
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp .35s ease-out both
+    }
+
+    .card:nth-child(2) {
+      animation-delay: .06s
+    }
+
+    .card:nth-child(3) {
+      animation-delay: .12s
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px
+    }
+
+    .card-hd-left {
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .card-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0
+    }
+
+    .card-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: var(--muted)
+    }
+
+    .card-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0
+    }
+
+    .sbadge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 20px;
+      background: transparent;
+      letter-spacing: .2px;
+      white-space: nowrap;
+      border: 1px solid var(--dim);
+      color: var(--muted)
+    }
+
+    .sbadge.ok {
+      border-color: var(--green2);
+      color: var(--green2)
+    }
+
+    .sbadge.stale {
+      border-color: #ca8a04;
+      color: #ca8a04
+    }
+
+    .sbadge.error {
+      border-color: var(--red2);
+      color: var(--red2)
+    }
+
+    .err-line {
+      font-size: 11px;
+      color: var(--red2);
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: var(--r-sm);
+      padding: 5px 9px;
+      display: none
+    }
+
+    /* ── METRIC TILES ── */
+    .metrics {
+      display: grid;
+      gap: 7px
+    }
+
+    .m2 {
+      grid-template-columns: 1fr 1fr
+    }
+
+    .m3 {
+      grid-template-columns: repeat(3, 1fr)
+    }
+
+    .tile {
+      background: #f8f9fb;
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 8px 10px 7px
+    }
+
+    .tile-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px
+    }
+
+    .tile-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 3px;
+      line-height: 1.1;
+      transition: color .3s
+    }
+
+    .tile-val.warn {
+      color: var(--orange2)
+    }
+
+    .tile-val.crit {
+      color: var(--red2)
+    }
+
+    .tile-unit {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: var(--sans)
+    }
+
+    .tile-delta {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+      min-height: 13px;
+      line-height: 1
+    }
+
+    .tile-delta.up {
+      color: var(--green2)
+    }
+
+    .tile-delta.dn {
+      color: var(--red2)
+    }
+
+    /* ── BIG NUMBER ── */
+    .big-num-wrap {
+      text-align: center;
+      padding: 6px 0 2px
+    }
+
+    .big-num {
+      font-family: var(--mono);
+      font-size: 46px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -2px;
+      transition: color .35s
+    }
+
+    .big-num-unit {
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--sans);
+      margin-left: 2px
+    }
+
+    .big-delta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      min-height: 16px;
+      text-align: center
+    }
+
+    .big-delta.up {
+      color: var(--green2)
+    }
+
+    .big-delta.dn {
+      color: var(--red2)
+    }
+
+    /* ── GAUGE ── */
+    .gauge-wrap {
+      width: 100%;
+      max-width: 190px;
+      margin: 0 auto
+    }
+
+    /* ── CHART ── */
+    .chart-area {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .chart-lbl {
+      font-size: 9px;
+      color: var(--dim);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px
+    }
+
+    .age-line {
+      font-size: 10px;
+      color: var(--dim);
+      text-align: right;
+      line-height: 1
+    }
+
+    /* ── TREND CARD ── */
+    .trend-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px 16px 16px
+    }
+
+    .trend-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .trend-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted)
+    }
+
+    .trend-legend {
+      display: flex;
+      gap: 14px
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .leg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    /* ── HISTORY ── */
+    .hist-section {
+      margin: 0 20px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden
+    }
+
+    .hist-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: background .15s;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .hist-hd:hover {
+      background: #fafbfc
+    }
+
+    .hist-hd.open {
+      border-bottom-color: var(--border)
+    }
+
+    .hist-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted)
+    }
+
+    .hist-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .hist-controls input,
+    .hist-controls select {
+      font-family: var(--sans);
+      font-size: 12px;
+      padding: 5px 10px;
+      border: 1px solid var(--border2);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s
+    }
+
+    .hist-controls input:focus,
+    .hist-controls select:focus {
+      border-color: var(--blue)
+    }
+
+    .hist-chevron {
+      font-size: 16px;
+      color: var(--dim);
+      transition: transform .25s;
+      flex-shrink: 0
+    }
+
+    .hist-chevron.open {
+      transform: rotate(180deg)
+    }
+
+    .btn-load {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 6px;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: background .2s
+    }
+
+    .btn-load:hover {
+      background: #1d4ed8
+    }
+
+    .btn-load:disabled {
+      background: var(--dim);
+      cursor: not-allowed
+    }
+
+    .hist-body {
+      display: none;
+      padding: 16px 18px
+    }
+
+    .hist-body.open {
+      display: block
+    }
+
+    .hist-notice {
+      text-align: center;
+      padding: 24px 0;
+      color: var(--dim);
+      font-size: 13px
+    }
+
+    .hist-chart-block {
+      margin-bottom: 14px
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .ftr-left {
+      display: flex;
+      gap: 16px;
+      align-items: center
+    }
+
+    .ftr-sensor {
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .ftr-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dim);
+      flex-shrink: 0
+    }
+
+    .ftr-dot.ok {
+      background: var(--green);
+      box-shadow: 0 0 5px rgba(34, 197, 94, .7)
+    }
+
+    .ftr-dot.stale {
+      background: #fbbf24
+    }
+
+    .ftr-dot.error {
+      background: var(--red)
+    }
+
+    .ftr-right {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .btn-sm {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border2);
+      background: #f8f9fb;
+      color: var(--text);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: border-color .2s, background .2s
+    }
+
+    .btn-sm:hover {
+      border-color: var(--blue);
+      background: #eff6ff;
+      color: var(--blue)
+    }
+
+    .ftr-upd {
+      font-size: 10px;
+      color: var(--dim)
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="hd-brand">
+      <div class="hd-brand-icon">
+        <svg viewBox="0 0 24 24">
+          <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline>
+        </svg>
+      </div>
+      <span class="hd-brand-title">Motor Condition Monitoring</span>
+    </div>
+
+    <div class="hd-motor-wrap" id="motor-wrap">
+      <div class="motor-btn" id="motor-btn" onclick="toggleDropdown(event)">
+        <div style="flex:1;min-width:0">
+          <span class="motor-btn-label">Active Motor</span>
+          <span class="motor-btn-name" id="motor-btn-name">Loading...</span>
+        </div>
+        <div class="motor-btn-chevron">
+          <svg viewBox="0 0 24 24">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </div>
+      <div class="motor-dropdown" id="motor-dropdown"></div>
+    </div>
+
+    <div class="hd-right">
+      <div class="sensor-dots" title="Energy / Tacho / Vibration">
+        <div class="sdot" id="sdot-em"></div>
+        <div class="sdot" id="sdot-tacho"></div>
+        <div class="sdot" id="sdot-vib"></div>
+      </div>
+      <div class="live-badge" id="live-badge">
+        <span class="live-dot" id="live-dot"></span>
+        <span id="live-label">Live</span>
+      </div>
+      <div class="hd-clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="motor-bar">
+    <span class="mbar-name" id="mbar-name">—</span>
+    <span class="mbar-sep">·</span>
+    <span class="mbar-loc" id="mbar-loc">—</span>
+    <span class="mbar-sep">·</span>
+    <span class="mbar-desc" id="mbar-desc">—</span>
+  </div>
+
+  <div class="alert-bar" id="alert-bar"></div>
+
+  <main>
+
+    <!-- ENERGY CARD -->
+    <div class="card" id="card-em">
+      <div class="card-hd">
+        <div class="card-hd-left">
+          <div class="card-icon" style="background:#3b82f6"></div>
+          <span class="card-label">Energy Meter</span>
+        </div>
+        <div class="sbadge" id="badge-em">Init</div>
+      </div>
+      <hr class="card-divider" />
+      <div class="err-line" id="err-em"></div>
+      <div class="metrics m2">
+        <div class="tile">
+          <div class="tile-lbl">Voltage L-N</div>
+          <div class="tile-val" id="em-vln">—<span class="tile-unit"> V</span></div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">Current</div>
+          <div class="tile-val" id="em-ia">—<span class="tile-unit"> A</span></div>
+        </div>
+      </div>
+      <div class="gauge-wrap">
+        <svg id="g-power" viewBox="0 0 180 130" width="100%"></svg>
+      </div>
+      <div class="metrics m3">
+        <div class="tile">
+          <div class="tile-lbl">Power Factor</div>
+          <div class="tile-val" id="em-pf">—</div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">Frequency</div>
+          <div class="tile-val" id="em-freq">—<span class="tile-unit"> Hz</span></div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">Total kWh</div>
+          <div class="tile-val" id="em-kwh">—</div>
+        </div>
+      </div>
+      <div class="metrics m3">
+        <div class="tile">
+          <div class="tile-lbl">Active kW</div>
+          <div class="tile-val" id="em-kw">—</div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">kVAr</div>
+          <div class="tile-val" id="em-kvar">—</div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">kVA</div>
+          <div class="tile-val" id="em-kva">—</div>
+        </div>
+      </div>
+      <div class="chart-area">
+        <div class="chart-lbl">Active Power — kW</div>
+        <canvas id="chart-power" height="55"></canvas>
+      </div>
+    </div>
+
+    <!-- TACHO CARD -->
+    <div class="card" id="card-tacho">
+      <div class="card-hd">
+        <div class="card-hd-left">
+          <div class="card-icon" style="background:#f97316"></div>
+          <span class="card-label">Tachometer</span>
+        </div>
+        <div class="sbadge" id="badge-tacho">Init</div>
+      </div>
+      <hr class="card-divider" />
+      <div class="err-line" id="err-tacho"></div>
+      <div class="big-num-wrap">
+        <div>
+          <span class="big-num" id="big-rpm">0.0</span><span class="big-num-unit">rpm</span>
+        </div>
+        <div class="big-delta" id="delta-rpm"></div>
+      </div>
+      <div class="gauge-wrap">
+        <svg id="g-rpm" viewBox="0 0 180 130" width="100%"></svg>
+      </div>
+      <div class="metrics m2">
+        <div class="tile">
+          <div class="tile-lbl">Peak RPM</div>
+          <div class="tile-val" id="t-peak">—</div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">Readings</div>
+          <div class="tile-val" id="t-reads">—</div>
+        </div>
+      </div>
+      <div class="chart-area">
+        <div class="chart-lbl">RPM — History</div>
+        <canvas id="chart-rpm" height="75"></canvas>
+      </div>
+      <div class="age-line" id="age-tacho"></div>
+    </div>
+
+    <!-- VIBRATION CARD -->
+    <div class="card" id="card-vib">
+      <div class="card-hd">
+        <div class="card-hd-left">
+          <div class="card-icon" style="background:#ef4444"></div>
+          <span class="card-label">Vibration Sensor</span>
+        </div>
+        <div class="sbadge" id="badge-vib">Init</div>
+      </div>
+      <hr class="card-divider" />
+      <div class="err-line" id="err-vib"></div>
+      <div class="gauge-wrap">
+        <svg id="g-rms" viewBox="0 0 180 130" width="100%"></svg>
+      </div>
+      <div class="metrics m2">
+        <div class="tile">
+          <div class="tile-lbl">Velocity (pk)</div>
+          <div class="tile-val" id="v-vel">—<span class="tile-unit"> mm/s</span></div>
+          <div class="tile-delta" id="delta-vel"></div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">Acceleration</div>
+          <div class="tile-val" id="v-acc">—<span class="tile-unit"> g</span></div>
+        </div>
+      </div>
+      <div class="metrics m2">
+        <div class="tile">
+          <div class="tile-lbl">Displacement</div>
+          <div class="tile-val" id="v-disp">—<span class="tile-unit"> um</span></div>
+        </div>
+        <div class="tile">
+          <div class="tile-lbl">Dom. Freq</div>
+          <div class="tile-val" id="v-freq">—<span class="tile-unit"> Hz</span></div>
+        </div>
+      </div>
+      <div class="chart-area">
+        <div class="chart-lbl">Per-Axis (mm/s)</div>
+        <canvas id="chart-axis" height="55"></canvas>
+      </div>
+      <div class="chart-area">
+        <div class="chart-lbl">RMS Trend</div>
+        <canvas id="chart-vib" height="55"></canvas>
+      </div>
+      <div class="age-line" id="age-vib"></div>
+    </div>
+
+    <!-- COMBINED TREND -->
+    <div class="full-width">
+      <div class="trend-card">
+        <div class="trend-hd">
+          <span class="trend-label">Combined Trend (Normalised)</span>
+          <div class="trend-legend">
+            <div class="leg-item">
+              <div class="leg-dot" style="background:#3b82f6"></div>Power
+            </div>
+            <div class="leg-item">
+              <div class="leg-dot" style="background:#f97316"></div>RPM
+            </div>
+            <div class="leg-item">
+              <div class="leg-dot" style="background:#ef4444"></div>Vibration
+            </div>
+          </div>
+        </div>
+        <canvas id="chart-trend" height="65"></canvas>
+      </div>
+    </div>
+
+  </main>
+
+  <section class="hist-section">
+    <div class="hist-hd" id="hist-hd" onclick="toggleHistory()">
+      <span class="hist-title">Historical Data — SQL Database</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="hist-controls" onclick="event.stopPropagation()">
+          <input type="date" id="hist-start" title="Start date" />
+          <span style="color:var(--dim);font-size:12px">to</span>
+          <input type="date" id="hist-end" title="End date" />
+          <select id="hist-res">
+            <option value="hourly">Hourly</option>
+            <option value="daily">Daily</option>
+            <option value="raw">Raw (5 min)</option>
+          </select>
+          <button class="btn-load" id="btn-hist" onclick="loadHistorical()">Load</button>
+        </div>
+        <div class="hist-chevron" id="hist-chevron">&#8964;</div>
+      </div>
+    </div>
+    <div class="hist-body" id="hist-body">
+      <div class="hist-notice" id="hist-notice">Select a date range and click Load to view historical data.</div>
+      <div id="hist-charts" style="display:none">
+        <div class="hist-chart-block">
+          <div class="chart-lbl" style="margin-bottom:6px">Active Power (kW)</div>
+          <canvas id="h-power" height="75"></canvas>
+        </div>
+        <div class="hist-chart-block">
+          <div class="chart-lbl" style="margin-bottom:6px">RPM</div>
+          <canvas id="h-rpm" height="75"></canvas>
+        </div>
+        <div class="hist-chart-block">
+          <div class="chart-lbl" style="margin-bottom:6px">Vibration RMS (mm/s)</div>
+          <canvas id="h-vib" height="75"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="ftr-left">
+      <div class="ftr-sensor">
+        <div class="ftr-dot" id="fd-em"></div><span>EM2M: <strong id="fs-em">—</strong></span>
+      </div>
+      <div class="ftr-sensor">
+        <div class="ftr-dot" id="fd-tacho"></div><span>Tacho: <strong id="fs-tacho">—</strong></span>
+      </div>
+      <div class="ftr-sensor">
+        <div class="ftr-dot" id="fd-vib"></div><span>Vibration: <strong id="fs-vib">—</strong></span>
+      </div>
+    </div>
+    <div class="ftr-right">
+      <span class="ftr-upd" id="ftr-upd"></span>
+      <a class="btn-sm" id="btn-export" href="/api/export?motor_id=1" download>Export CSV</a>
+    </div>
+  </footer>
+
+  <script>
+    'use strict';
+
+    let motorId = 1;
+    let motorsData = {};
+    let THR = {};
+    let prev = {};
+    let es = null;
+
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    Chart.defaults.color = '#6b7280';
+    const GRID = 'rgba(0,0,0,.06)';
+
+    function mkLine(id, color, label, h = 60, tension = 0.35) {
+      return new Chart(document.getElementById(id), {
+        type: 'line',
+        data: { labels: [], datasets: [{ label, data: [], borderColor: color, backgroundColor: color.replace('rgb(', 'rgba(').replace(')', ',.08)'), borderWidth: 1.6, pointRadius: 0, fill: true, tension }] },
+        options: {
+          animation: false, responsive: true, maintainAspectRatio: true,
+          interaction: { mode: 'nearest', axis: 'x', intersect: false },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.parsed.y?.toFixed(2)}` } } },
+          scales: {
+            x: { grid: { color: GRID }, ticks: { color: '#9ca3af', maxTicksLimit: 6, font: { size: 9 } } },
+            y: { grid: { color: GRID }, ticks: { color: '#9ca3af', font: { size: 9 } } }
+          }
+        }
+      });
+    }
+
+    const cPower = mkLine('chart-power', 'rgb(59,130,246)', 'Power (kW)', 55);
+    const cRpm = mkLine('chart-rpm', 'rgb(249,115,22)', 'RPM', 75);
+    const cVib = mkLine('chart-vib', 'rgb(239,68,68)', 'RMS (mm/s)', 55);
+
+    const cTrend = new Chart(document.getElementById('chart-trend'), {
+      type: 'line',
+      data: {
+        labels: [], datasets: [
+          { label: 'Power', data: [], borderColor: '#3b82f6', borderWidth: 1.5, pointRadius: 0, tension: .3 },
+          { label: 'RPM', data: [], borderColor: '#f97316', borderWidth: 1.5, pointRadius: 0, tension: .3 },
+          { label: 'Vib', data: [], borderColor: '#ef4444', borderWidth: 1.5, pointRadius: 0, tension: .3 },
+        ]
+      },
+      options: {
+        animation: false, responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: GRID }, ticks: { color: '#9ca3af', maxTicksLimit: 8, font: { size: 9 } } },
+          y: { min: 0, max: 1, grid: { color: GRID }, ticks: { color: '#9ca3af', font: { size: 9 }, callback: v => v.toFixed(1) } }
+        }
+      }
+    });
+
+    const cAxis = new Chart(document.getElementById('chart-axis'), {
+      type: 'bar',
+      data: { labels: ['X', 'Y', 'Z'], datasets: [{ data: [0, 0, 0], backgroundColor: ['#22c55e', '#22c55e', '#22c55e'], borderRadius: 3, barThickness: 12 }] },
+      options: {
+        indexAxis: 'y', animation: { duration: 200 }, responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { min: 0, grid: { color: GRID }, ticks: { color: '#9ca3af', font: { size: 9 } } },
+          y: { grid: { display: false }, ticks: { color: '#6b7280', font: { size: 10 } } }
+        }
+      }
+    });
+
+    const hPower = mkLine('h-power', 'rgb(59,130,246)', 'Power (kW)', 75);
+    const hRpm = mkLine('h-rpm', 'rgb(249,115,22)', 'RPM', 75);
+    const hVib = mkLine('h-vib', 'rgb(239,68,68)', 'RMS (mm/s)', 75);
+
+    function setChart(c, labels, data) { c.data.labels = labels; c.data.datasets[0].data = data; c.update('none'); }
+    function setTrend(labels, pd, rd, vd, pMax, rMax, vMax) {
+      cTrend.data.labels = labels;
+      cTrend.data.datasets[0].data = pd.map(v => v != null ? +(v / pMax).toFixed(3) : null);
+      cTrend.data.datasets[1].data = rd.map(v => v != null ? +(v / rMax).toFixed(3) : null);
+      cTrend.data.datasets[2].data = vd.map(v => v != null ? +(v / vMax).toFixed(3) : null);
+      cTrend.update('none');
+    }
+    function setAxisChart(x, y, z, warn, crit) {
+      const vals = [Math.abs(x || 0), Math.abs(y || 0), Math.abs(z || 0)];
+      cAxis.data.datasets[0].data = vals;
+      cAxis.data.datasets[0].backgroundColor = vals.map(v => v >= crit ? '#ef4444' : v >= warn ? '#f97316' : '#22c55e');
+      cAxis.options.scales.x.max = Math.max(crit * 1.25, ...vals, 0.1);
+      cAxis.update('none');
+    }
+
+    // ── SVG Arc Gauge ──────────────────────────────────────────────────────
+    const _gBuilt = new Set();
+
+    function pt(cx, cy, r, deg) {
+      const rad = (deg - 90) * Math.PI / 180;
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    }
+    function arc(cx, cy, r, a1, a2) {
+      if (Math.abs(a2 - a1) < .01) return '';
+      const [sx, sy] = pt(cx, cy, r, a1), [ex, ey] = pt(cx, cy, r, a2);
+      const large = ((a2 - a1 + 360) % 360) > 180 ? 1 : 0;
+      return `M${sx.toFixed(2)} ${sy.toFixed(2)} A${r} ${r} 0 ${large} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+    }
+
+    function renderGauge(id, value, min, max, warn, crit, title, unit) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const cx = 90, cy = 90, r = 64, sw = 11;
+      const S = 215, SWEEP = 250;
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const pct = clamp((value - min) / (max - min), 0, 1);
+      const wPct = clamp((warn - min) / (max - min), 0, 1);
+      const cPct = clamp((crit - min) / (max - min), 0, 1);
+      const END = S + SWEEP;
+      const vAng = S + pct * SWEEP;
+      const wAng = S + wPct * SWEEP;
+      const cAng = S + cPct * SWEEP;
+      const color = value >= crit ? '#ef4444' : value >= warn ? '#f97316' : '#22c55e';
+      const valStr = value < 10 ? value.toFixed(2) : value >= 1000 ? value.toFixed(0) : value.toFixed(1);
+
+      if (!_gBuilt.has(id)) {
+        el.innerHTML = `
+          <path id="${id}-tr" fill="none" stroke-width="${sw}" stroke-linecap="butt"/>
+          <path id="${id}-z1" fill="none" stroke-width="${sw}" stroke-linecap="butt" stroke="rgba(34,197,94,.10)"/>
+          <path id="${id}-z2" fill="none" stroke-width="${sw}" stroke-linecap="butt" stroke="rgba(249,115,22,.12)"/>
+          <path id="${id}-z3" fill="none" stroke-width="${sw}" stroke-linecap="butt" stroke="rgba(239,68,68,.12)"/>
+          <path id="${id}-v"  fill="none" stroke-width="${Math.round(sw * .72)}" stroke-linecap="round"/>
+          <text id="${id}-tv" x="${cx}" y="${cy + 6}"  text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="21" font-weight="600"/>
+          <text id="${id}-tu" x="${cx}" y="${cy + 20}" text-anchor="middle" font-family="'Inter',sans-serif" font-size="9.5" fill="#9ca3af">${unit}</text>
+          <text id="${id}-tt" x="${cx}" y="${cy + 33}" text-anchor="middle" font-family="'Inter',sans-serif" font-size="9" font-weight="700" fill="#9ca3af" letter-spacing="1">${title.toUpperCase()}</text>`;
+        _gBuilt.add(id);
+      }
+      const g = id => document.getElementById(id);
+      const sp = (sel, attr, val) => { const e = g(sel); if (e) e.setAttribute(attr, val); };
+      sp(`${id}-tr`, 'd', arc(cx, cy, r, S, END));
+      sp(`${id}-tr`, 'stroke', 'rgba(229,231,235,.9)');
+      sp(`${id}-z1`, 'd', arc(cx, cy, r, S, wAng) || 'M 0 0');
+      sp(`${id}-z2`, 'd', arc(cx, cy, r, wAng, cAng));
+      sp(`${id}-z3`, 'd', arc(cx, cy, r, cAng, END));
+      // FIX 2: was `pct > 0.002` — tiny values produced invisible arcs; now draws at any pct > 0
+      sp(`${id}-v`, 'd', pct > 0 ? arc(cx, cy, r, S, vAng) : '');
+      sp(`${id}-v`, 'stroke', color);
+      const tv = g(`${id}-tv`);
+      if (tv) { tv.textContent = valStr; tv.setAttribute('fill', color); }
+    }
+
+    // ── DOM helpers ────────────────────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+
+    function setStatus(dotId, badgeId, statusCls, label) {
+      const d = $(dotId), b = $(badgeId);
+      if (d) { d.className = 'sdot'; if (statusCls) d.classList.add(statusCls); }
+      if (b) { b.className = 'sbadge' + (statusCls ? ' ' + statusCls : ''); b.textContent = label || statusCls; }
+    }
+    function setFtrDot(id, lblId, cls, txt) {
+      const d = $(id); if (d) { d.className = 'ftr-dot ' + (cls || ''); }
+      const l = $(lblId); if (l) l.textContent = txt || cls || '—';
+    }
+    function showErr(id, msg, show) {
+      const e = $(id); if (!e) return;
+      e.style.display = show ? '' : 'none';
+      if (show && msg) e.textContent = msg;
+    }
+    function setMono(id, val, dec = 2, suffix = '') {
+      const e = $(id); if (!e) return;
+      if (val == null) { e.innerHTML = '—' + (suffix ? `<span class="tile-unit"> ${suffix}</span>` : ''); return; }
+      e.innerHTML = parseFloat(val).toFixed(dec) + (suffix ? `<span class="tile-unit"> ${suffix}</span>` : '');
+    }
+    function setDelta(id, cur, prv, dec = 2) {
+      const e = $(id); if (!e || cur == null || prv == null) return;
+      const d = cur - prv;
+      e.className = (e.className.replace(/ up| dn/g, '')) + (d >= 0 ? ' up' : ' dn');
+      e.textContent = (d >= 0 ? '+ ' : '- ') + Math.abs(d).toFixed(dec);
+    }
+    function setWarnCls(el, val, warn, crit) {
+      if (!el) return;
+      el.classList.remove('warn', 'crit');
+      if (val >= crit) el.classList.add('crit');
+      else if (val >= warn) el.classList.add('warn');
+    }
+
+    // ── gauge init ─────────────────────────────────────────────────────────
+    // FIX 2: pMax default = 15 (was 100) — makes arc visible on small motors.
+    // If your motor is larger, set power_max_kw in config.yaml instead.
+    function initGauges(rpmMax = 3600, rpmWarn = 3200, pMax = 15, vWarn = 4.5, vCrit = 7) {
+      renderGauge('g-power', 0, 0, pMax, pMax * .60, pMax * .85, 'Active Power', 'kW');
+      renderGauge('g-rpm', 0, 0, rpmMax, rpmWarn, rpmMax * .95, 'RPM', 'rpm');
+      renderGauge('g-rms', 0, 0, 10, vWarn, vCrit, 'RMS', 'mm/s');
+    }
+
+    // ── apply SSE payload ──────────────────────────────────────────────────
+    function applyPayload(d) {
+      THR = d.thresholds || THR;
+      const E = d.energy, T = d.tacho, V = d.vib;
+      const rpmMax = THR.rpm_max || 3600;
+      const rpmWarn = THR.rpm_warning || 3200;
+      // FIX 2: default pMax = 15 instead of 100
+      const pMax = THR.power_max_kw || 15;
+      const vWarn = THR.vibration_rms_warning_mm_s || 4.5;
+      const vCrit = THR.vibration_rms_critical_mm_s || 7.0;
+
+      // Energy
+      setStatus('sdot-em', 'badge-em', E.status,
+        E.status === 'ok' ? 'Connected' : E.status === 'stale' ? 'Stale' : 'Error');
+      setFtrDot('fd-em', 'fs-em', E.status, E.status);
+      showErr('err-em', E.error, E.status === 'error');
+      setMono('em-vln', E.voltage_ln, 1);
+      setMono('em-ia', E.current_a, 2);
+      setMono('em-kw', E.active_power_kw, 3);
+      setMono('em-kvar', E.reactive_power_kvar, 3);
+      setMono('em-kva', E.apparent_power_kva, 3);
+      setMono('em-pf', E.power_factor, 3);
+      setMono('em-freq', E.frequency_hz, 2);
+      setMono('em-kwh', E.total_active_energy_kwh, 1);
+      // FIX 2: warn at 60%, crit at 85% of pMax (was 75%/92%)
+      renderGauge('g-power', E.active_power_kw ?? 0, 0, pMax, pMax * .60, pMax * .85, 'Active Power', 'kW');
+
+      // Tacho
+      setStatus('sdot-tacho', 'badge-tacho', T.status,
+        T.status === 'ok' ? 'Connected' : T.status === 'stale' ? 'Stale' : 'Error');
+      setFtrDot('fd-tacho', 'fs-tacho', T.status, T.status);
+      showErr('err-tacho', T.error, T.status === 'error');
+      const rpm = T.rpm ?? 0;
+      const rpmEl = $('big-rpm');
+      if (rpmEl) {
+        rpmEl.textContent = rpm.toFixed(1);
+        rpmEl.style.color = rpm >= rpmMax * .95 ? '#ef4444' : rpm >= rpmWarn ? '#f97316' : '#111827';
+      }
+      setDelta('delta-rpm', rpm, prev.rpm, 1);
+      setMono('t-peak', T.peak_rpm, 1);
+      setMono('t-reads', T.readings, 0);
+      renderGauge('g-rpm', rpm, 0, rpmMax, rpmWarn, rpmMax * .95, 'RPM', 'rpm');
+      if (T.age != null) $('age-tacho').textContent = `${T.age}s ago`;
+
+      // Vibration
+      setStatus('sdot-vib', 'badge-vib', V.status,
+        V.status === 'ok' ? 'Connected' : V.status === 'stale' ? 'Stale' : 'Error');
+      setFtrDot('fd-vib', 'fs-vib', V.status, V.status);
+      showErr('err-vib', V.error, ['error', 'stale'].includes(V.status));
+      const rms = V.rms_mms ?? 0;
+      const vwEl = $('v-vel');
+      renderGauge('g-rms', rms, 0, 10, vWarn, vCrit, 'RMS', 'mm/s');
+      setMono('v-vel', V.velocity_mms, 3);
+      setMono('v-acc', V.acceleration_g, 4);
+      setMono('v-disp', V.displacement_um, 2);
+      setMono('v-freq', V.dominant_freq_hz, 2);
+      if (vwEl) setWarnCls(vwEl, V.velocity_mms ?? 0, vWarn, vCrit);
+      setDelta('delta-vel', V.velocity_mms, prev.vel, 3);
+      setAxisChart(V.x_mms, V.y_mms, V.z_mms, vWarn, vCrit);
+      if (V.age != null) $('age-vib').textContent = `${V.age}s ago`;
+
+      // Alert bar
+      const ab = $('alert-bar');
+      if (rms >= vCrit) {
+        ab.className = 'alert-bar crit';
+        ab.innerHTML = `CRITICAL — Vibration RMS = ${rms.toFixed(2)} mm/s (limit: ${vCrit} mm/s) — inspect immediately`;
+      } else if (rms >= vWarn) {
+        ab.className = 'alert-bar warn';
+        ab.innerHTML = `Warning — Vibration RMS = ${rms.toFixed(2)} mm/s (limit: ${vWarn} mm/s)`;
+      } else {
+        ab.className = 'alert-bar';
+      }
+
+      prev = { rpm, vel: V.velocity_mms };
+      const upd = $('ftr-upd');
+      if (upd) upd.textContent = `Updated ${new Date(d.ts * 1000).toLocaleTimeString('en-IN')}`;
+    }
+
+    // ── history ────────────────────────────────────────────────────────────
+    async function fetchHistory() {
+      try {
+        const h = await fetch(`/api/history?motor_id=${motorId}`).then(r => r.json());
+        const eH = h.energy || {}, tH = h.tacho || {}, vH = h.vib || {};
+        setChart(cPower, eH.times || [], eH.active_power_kw || []);
+        setChart(cRpm, tH.times || [], tH.rpm || []);
+        setChart(cVib, vH.times || [], vH.rms_mms || []);
+        const labels = (eH.times?.length >= (tH.times?.length || 0) ? eH.times : tH.times) || vH.times || [];
+        setTrend(labels,
+          eH.active_power_kw || [], tH.rpm || [], vH.rms_mms || [],
+          THR.power_max_kw || 15, THR.rpm_max || 3600, THR.vibration_rms_critical_mm_s || 7);
+      } catch (e) { console.warn('History:', e); }
+    }
+
+    // ── SSE ────────────────────────────────────────────────────────────────
+    function connectSSE() {
+      if (es) { try { es.close(); } catch (e) { } es = null; }
+      const badge = $('live-badge'), lbl = $('live-label');
+      es = new EventSource(`/stream?motor_id=${motorId}`);
+      es.onopen = () => { badge.className = 'live-badge'; lbl.textContent = 'Live'; };
+      es.onmessage = e => { try { applyPayload(JSON.parse(e.data)); } catch (ex) { console.error(ex); } };
+      es.onerror = () => {
+        badge.className = 'live-badge lost'; lbl.textContent = 'Reconnecting';
+        es.close(); es = null; setTimeout(connectSSE, 3000);
+      };
+    }
+
+    // ── motor loading ──────────────────────────────────────────────────────
+    async function loadMotors() {
+      const resp = await fetch('/api/motors');
+      const data = await resp.json();
+      motorsData = data.motors;
+      const dd = $('motor-dropdown');
+      dd.innerHTML = '';
+      for (const [id, m] of Object.entries(motorsData)) {
+        const div = document.createElement('div');
+        div.className = 'motor-opt' + (parseInt(id) === motorId ? ' active' : '');
+        div.dataset.id = id;
+        div.innerHTML = `<div class="motor-opt-name">${m.name}</div><div class="motor-opt-sub">${m.location} &nbsp;&middot;&nbsp; ${m.description}</div>`;
+        div.onclick = () => switchMotor(parseInt(id));
+        dd.appendChild(div);
+      }
+      applyMotorUI(motorId);
+    }
+
+    function applyMotorUI(id) {
+      const m = motorsData[String(id)];
+      if (!m) return;
+      $('motor-btn-name').textContent = `Motor ${id} — ${m.name}`;
+      $('mbar-name').textContent = m.name;
+      $('mbar-loc').textContent = m.location;
+      $('mbar-desc').textContent = m.description;
+      $('btn-export').href = `/api/export?motor_id=${id}`;
+      document.querySelectorAll('.motor-opt').forEach(el => {
+        el.classList.toggle('active', parseInt(el.dataset.id) === id);
+      });
+    }
+
+    function switchMotor(id) {
+      motorId = id;
+      closeDropdown();
+      if (es) { try { es.close(); } catch (e) { } es = null; }
+      [cPower, cRpm, cVib].forEach(c => setChart(c, [], []));
+      setTrend([], [], [], [], 15, 3600, 7);
+      setAxisChart(0, 0, 0, 4.5, 7);
+      ['g-power', 'g-rpm', 'g-rms'].forEach(id => {
+        _gBuilt.delete(id);
+        const e = $(id); if (e) e.innerHTML = '';
+      });
+      prev = {};
+      applyMotorUI(id);
+      initGauges();
+      connectSSE();
+      fetchHistory();
+      setHistDefaults();
+    }
+
+    // ── dropdown ───────────────────────────────────────────────────────────
+    function toggleDropdown(e) {
+      e.stopPropagation();
+      const btn = $('motor-btn'), dd = $('motor-dropdown');
+      const isOpen = dd.classList.contains('open');
+      if (isOpen) { closeDropdown(); } else { btn.classList.add('open'); dd.classList.add('open'); }
+    }
+    function closeDropdown() {
+      $('motor-btn')?.classList.remove('open');
+      $('motor-dropdown')?.classList.remove('open');
+    }
+    document.addEventListener('click', e => {
+      if (!$('motor-wrap')?.contains(e.target)) closeDropdown();
+    });
+
+    // ── history section ────────────────────────────────────────────────────
+    let histOpen = false;
+    function toggleHistory() {
+      histOpen = !histOpen;
+      $('hist-body').className = 'hist-body' + (histOpen ? ' open' : '');
+      $('hist-hd').className = 'hist-hd' + (histOpen ? ' open' : '');
+      $('hist-chevron').className = 'hist-chevron' + (histOpen ? ' open' : '');
+    }
+    function setHistDefaults() {
+      const now = new Date(), start = new Date(now - 7 * 86400000);
+      $('hist-end').value = now.toISOString().split('T')[0];
+      $('hist-start').value = start.toISOString().split('T')[0];
+    }
+    async function loadHistorical() {
+      const start = $('hist-start').value, end = $('hist-end').value;
+      const res = $('hist-res').value;
+      if (!start || !end) { alert('Please select start and end dates.'); return; }
+      const btn = $('btn-hist');
+      btn.disabled = true; btn.textContent = 'Loading...';
+      $('hist-notice').textContent = 'Loading...'; $('hist-notice').style.display = 'block';
+      $('hist-charts').style.display = 'none';
+      if (!histOpen) toggleHistory();
+      try {
+        const data = await fetch(`/api/history-range?motor_id=${motorId}&start=${start}&end=${end}&resolution=${res}`).then(r => r.json());
+        if (data.error) throw new Error(data.error);
+        const e = data.energy || {}, t = data.tacho || {}, v = data.vib || {};
+        setChart(hPower, e.times || [], e.power || []);
+        setChart(hRpm, t.times || [], t.rpm || []);
+        setChart(hVib, v.times || [], v.rms || []);
+        $('hist-notice').style.display = 'none';
+        $('hist-charts').style.display = 'block';
+        const total = (e.times?.length || 0) + (t.times?.length || 0) + (v.times?.length || 0);
+        if (!total) {
+          $('hist-notice').textContent = 'No data found for this date range.';
+          $('hist-notice').style.display = 'block';
+          $('hist-charts').style.display = 'none';
+        }
+      } catch (ex) {
+        $('hist-notice').textContent = 'Failed to load: ' + ex.message;
+        $('hist-notice').style.display = 'block';
+        $('hist-charts').style.display = 'none';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Load';
+      }
+    }
+
+    // ── clock ──────────────────────────────────────────────────────────────
+    function tick() {
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      $('clock').textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      setTimeout(tick, 1000);
+    }
+
+    // ── init ───────────────────────────────────────────────────────────────
+    tick();
+    initGauges();
+    setHistDefaults();
+    loadMotors().then(() => {
+      connectSSE();
+      fetchHistory();
+      setInterval(fetchHistory, 10000);
+    });
+  </script>
+</body>
+
+</html>

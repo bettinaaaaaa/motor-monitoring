@@ -1,0 +1,31 @@
+# TVS Next – Motor Condition Monitoring  (Cloud Run + Cloud SQL)
+# Python dependencies
+
+# ── FastAPI + SSE backend ─────────────────────────────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# ── Database (PostgreSQL — Cloud SQL) ─────────────────────────────────────────
+psycopg2-binary>=2.9.9
+
+# ── Data handling ─────────────────────────────────────────────────────────────
+pandas>=2.0.0
+numpy>=1.24.0
+
+# ── Sensors (Motor 1 — HTTP polling to Pi Flask servers) ──────────────────────
+pymodbus>=3.6.0
+pyserial>=3.5
+requests>=2.31.0
+
+# ── Vibration Flask receiver (bundled in container for import compatibility) ──
+flask>=2.3.0
+flask-cors>=4.0.0
+flask-socketio>=5.3.0
+eventlet>=0.35.0
+
+# ── Config ────────────────────────────────────────────────────────────────────
+PyYAML>=6.0
+
+# ── Charting (optional, kept for CSV/export utils) ────────────────────────────
+plotly>=5.20.0

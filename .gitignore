@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.env
+
+# Database (local)
+*.db
+*.sqlite3
+
+# Logs
+logs/
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Streamlit (legacy)
+.streamlit/
+
+# Extracted sensor files
+_htc_extracted/
+_rdl_extracted/
+
+# Archives
+*.zip
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Old dashboard
+dashboard.py

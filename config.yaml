@@ -1,0 +1,52 @@
+# ============================================================
+# TVS Next – Real-time Equipment Monitoring
+# Central Configuration File
+# ============================================================
+# ── CHANGE ONLY THIS IF PI IP CHANGES ────────────────────────
+pi_host: "192.168.137.3"   # Pi IP — update here only, rest auto-updates
+pi_user: "tvsnext"
+pi_dir:  "/home/tvsnext/Motor"
+
+# ── Energy Meter (Selec EM2M via Pi Flask server) ────────────
+energy_meter:
+  url: "http://192.168.137.3:5002/api/latest"
+  timeout_sec: 2
+
+# ── Tachometer (HTC TM-702 via Pi Flask server) ──────────────
+tachometer:
+  url: "http://192.168.137.3:5001/api/latest"
+  timeout_sec: 2
+
+# ── Vibration Sensor (RDL850 via local Flask server) ─────────
+vibration:
+  url: "http://127.0.0.1:5000/api/latest"
+  timeout_sec: 2
+  retry_count: 3
+
+# ── Dashboard Settings ────────────────────────────────────────
+dashboard:
+  update_interval_sec: 0.3
+  ui_refresh_ms: 300
+  history_minutes: 60
+  max_chart_points: 300
+  stale_threshold_sec: 10
+  host: "0.0.0.0"
+  port: 8000
+
+# ── Thresholds & Alerts ───────────────────────────────────────
+thresholds:
+  vibration_rms_warning_mm_s: 4.5
+  vibration_rms_critical_mm_s: 7.0
+  voltage_min_v: 200.0
+  voltage_max_v: 260.0
+  current_max_a: 50.0
+  power_max_kw: 100.0
+  rpm_max: 1500
+  rpm_warning: 1350
+
+# ── Logging ───────────────────────────────────────────────────
+logging:
+  level: "INFO"
+  file: "logs/dashboard.log"
+  max_bytes: 5242880
+  backup_count: 3
